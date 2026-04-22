@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Study Tracker - Daily Progress Monitor</title>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Work+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        :root {
+            --primary: #1a1a2e;
+            --secondary: #16213e;
+            --accent: #0f3460;
+            --highlight: #e94560;
+            --success: #06d6a0;
+            --warning: #ffd23f;
+            --bg: #f8f9fa;
+            --card: #ffffff;
+            --text: #2d3436;
+            --text-light: #636e72;
+            --border: #e1e8ed;
+            --shadow: rgba(0, 0, 0, 0.08);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Work Sans', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: var(--text);
+        }
+
+        /* --- LOGIN STYLES --- */
+        #login-screen {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 2rem;
+        }
+        .login-box {
+            background: white;
+            padding: 3rem;
+            border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            width: 100%;
+            max-width: 400px;
+            text-align: center;
+        }
+        .login-box h1 {
+            font-family: 'DM Serif Display', serif;
+            color: var(--primary);
+            margin-bottom: 0.5rem;
+            font-size: 2.5rem;
+        }
+        .login-box p { color: var(--text-light); margin-bottom: 2rem; }
+        .login-input {
+            width: 100%;
+            padding: 12px 15px;
+            margin-bottom: 1rem;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            font-family: 'Work Sans', sans-serif;
+            font-size: 1rem;
+        }
+        .login-input:focus { border-color: var(--highlight); outline: none; }
+        .login-btn {
+            width: 100%;
+            padding: 12px;
+            background: var(--highlight);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .login-btn:hover { background: #d63850; transform: translateY(-2px); }
+        .login-btn:disabled { opacity: 0.7; cursor: not-allowed; transform: none; }
+        .error-msg { color: #e94560; font-size: 0.9rem; margin-top: 1rem; display: none; }
+
+        /* --- MAIN APP STYLES --- */
+        #main-app { display: none; padding: 2rem; }
+        .container { max-width: 1400px; margin: 0 auto; position: relative; }
+        .logout-btn {
+            position: absolute;
+            top: 0;
+            right: 0;
+            background: rgba(255,255,255,0.2);
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-weight: 500;
+            backdrop-filter: blur(5px);
+        }
+        .logout-btn:hover { background: rgba(255,255,255,0.3); }
+
+        .header { text-align: center; margin-bottom: 3rem; color: white; }
+        .header h1 { font-family: 'DM Serif Display', serif; font-size: 3.5rem; margin-bottom: 0.5rem; text-shadow: 2px 2px 4px rgba(0,0,0,0.2); animation: fadeInDown 0.8s ease; }
+        .header p { font-size: 1.2rem; opacity: 0.95; font-weight: 300; animation: fadeInDown 0.8s ease 0.2s both; }
+        .tabs { display: flex; gap: 1rem; margin-bottom: 2rem; flex-wrap: wrap; animation: fadeInUp 0.8s ease 0.4s both; }
+        .tab-btn { flex: 1; min-width: 150px; padding: 1rem 2rem; background: white; border: none; border-radius: 12px; font-size: 1rem; font-weight: 600; cursor: pointer; transition: all 0.3s ease; box-shadow: 0 4px 12px var(--shadow); font-family: 'Work Sans', sans-serif; }
+        .tab-btn:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,0,0,0.15); }
+        .tab-btn.active { background: var(--highlight); color: white; transform: scale(1.05); }
+        .tab-content { display: none; animation: fadeIn 0.5s ease; }
+        .tab-content.active { display: block; }
+        .card { background: var(--card); border-radius: 16px; padding: 2rem; box-shadow: 0 8px 30px var(--shadow); margin-bottom: 2rem; animation: fadeInUp 0.6s ease; }
+        .card h2 { font-family: 'DM Serif Display', serif; font-size: 2rem; margin-bottom: 1.5rem; color: var(--primary); border-bottom: 3px solid var(--highlight); padding-bottom: 0.5rem; }
+        .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1.5rem; margin-bottom: 1.5rem; }
+        .form-group { display: flex; flex-direction: column; }
+        .form-group label { font-weight: 600; margin-bottom: 0.5rem; color: var(--text); font-size: 0.9rem; text-transform: uppercase; letter-spacing: 0.5px; }
+        .form-group input, .form-group select, .form-group textarea { padding: 0.75rem 1rem; border: 2px solid var(--border); border-radius: 8px; font-size: 1rem; font-family: 'Work Sans', sans-serif; transition: all 0.3s ease; }
+        .form-group input:focus, .form-group select:focus, .form-group textarea:focus { outline: none; border-color: var(--highlight); box-shadow: 0 0 0 3px rgba(233, 69, 96, 0.1); }
+        .btn { padding: 1rem 2.5rem; border: none; border-radius: 8px; font-size: 1rem; font-weight: 600; cursor: pointer; transition: all 0.3s ease; font-family: 'Work Sans', sans-serif; text-transform: uppercase; letter-spacing: 0.5px; }
+        .btn-primary { background: var(--highlight); color: white; box-shadow: 0 4px 15px rgba(233, 69, 96, 0.3); }
+        .btn-primary:hover { background: #d63850; transform: translateY(-2px); box-shadow: 0 6px 20px rgba(233, 69, 96, 0.4); }
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.5rem; margin-bottom: 2rem; }
+        .stat-card { background: linear-gradient(135deg, var(--accent), var(--secondary)); color: white; padding: 1.5rem; border-radius: 12px; text-align: center; box-shadow: 0 4px 15px rgba(0,0,0,0.1); transition: transform 0.3s ease; }
+        .stat-card:hover { transform: scale(1.05); }
+        .stat-card h3 { font-size: 2.5rem; margin-bottom: 0.5rem; font-family: 'DM Serif Display', serif; }
+        .stat-card p { font-size: 0.9rem; opacity: 0.9; text-transform: uppercase; letter-spacing: 1px; }
+        .log-table { width: 100%; border-collapse: collapse; margin-top: 1.5rem; }
+        .log-table th { background: var(--primary); color: white; padding: 1rem; text-align: left; font-weight: 600; text-transform: uppercase; font-size: 0.85rem; letter-spacing: 0.5px; }
+        .log-table td { padding: 1rem; border-bottom: 1px solid var(--border); }
+        .log-table tr:hover { background: #f8f9fa; }
+        .delete-btn { background: var(--highlight); color: white; border: none; padding: 0.5rem 1rem; border-radius: 6px; cursor: pointer; font-size: 0.85rem; transition: all 0.3s ease; }
+        .delete-btn:hover { background: #d63850; transform: scale(1.05); }
+        .subject-bar { margin-bottom: 1.5rem; }
+        .subject-bar-header { display: flex; justify-content: space-between; margin-bottom: 0.5rem; font-weight: 600; }
+        .subject-bar-bg { background: var(--border); height: 30px; border-radius: 15px; overflow: hidden; position: relative; }
+        .subject-bar-fill { height: 100%; background: linear-gradient(90deg, var(--success), var(--accent)); transition: width 0.5s ease; display: flex; align-items: center; justify-content: flex-end; padding-right: 1rem; color: white; font-weight: 600; font-size: 0.85rem; }
+        .weekly-chart { display: grid; gap: 1rem; margin-top: 1.5rem; }
+        .week-item { background: linear-gradient(135deg, #f8f9fa, #e9ecef); padding: 1rem 1.5rem; border-radius: 10px; border-left: 4px solid var(--highlight); }
+        .week-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; }
+        .week-title { font-weight: 600; font-size: 1.1rem; color: var(--primary); }
+        .week-total { font-size: 1.5rem; font-weight: 700; color: var(--highlight); }
+        .week-completion { display: flex; align-items: center; gap: 1rem; color: var(--text-light); font-size: 0.9rem; }
+        .completion-bar { flex: 1; height: 8px; background: var(--border); border-radius: 4px; overflow: hidden; }
+        .completion-fill { height: 100%; background: linear-gradient(90deg, var(--success), var(--warning)); transition: width 0.5s ease; }
+        
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes fadeInUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes fadeInDown { from { opacity: 0; transform: translateY(-20px); } to { opacity: 1; transform: translateY(0); } }
+        
+        .empty-state { text-align: center; padding: 3rem; color: var(--text-light); }
+        
+        .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1.5rem; margin-bottom: 2rem; }
+        .kpi-card { background: linear-gradient(135deg, #ffffff, #f8f9fa); padding: 2rem; border-radius: 16px; text-align: center; box-shadow: 0 8px 30px var(--shadow); border: 2px solid var(--border); transition: all 0.3s ease; position: relative; overflow: hidden; }
+        .kpi-card::before { content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 4px; background: linear-gradient(90deg, var(--highlight), var(--accent)); }
+        .kpi-card:hover { transform: translateY(-5px); box-shadow: 0 12px 40px rgba(0,0,0,0.15); }
+        .kpi-icon { font-size: 3rem; margin-bottom: 1rem; animation: bounce 2s infinite; }
+        @keyframes bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+        .kpi-value { font-size: 2.5rem; font-weight: 700; color: var(--highlight); font-family: 'DM Serif Display', serif; margin-bottom: 0.5rem; }
+        .kpi-label { font-size: 1rem; font-weight: 600; color: var(--text); text-transform: uppercase; letter-spacing: 0.5px; }
+        .kpi-sublabel { font-size: 0.85rem; color: var(--text-light); margin-top: 0.25rem; }
+        .filter-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.5rem; }
+        .chart-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 2rem; margin-bottom: 2rem; }
+        .chart-card { min-height: 350px; }
+        .chart-card canvas { max-height: 280px; }
+        #heatmapChart { display: grid; grid-template-columns: repeat(7, 1fr); gap: 0.5rem; padding: 1rem 0; }
+        .heatmap-day { aspect-ratio: 1; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 600; color: white; transition: all 0.3s ease; cursor: pointer; }
+        .heatmap-day:hover { transform: scale(1.1); box-shadow: 0 4px 12px rgba(0,0,0,0.2); }
+        .heatmap-label { grid-column: span 7; font-weight: 600; color: var(--text-light); font-size: 0.9rem; text-align: center; margin-top: 0.5rem; }
+        .insight-item { background: linear-gradient(135deg, #f8f9fa, #e9ecef); padding: 1.5rem; border-radius: 12px; margin-bottom: 1rem; border-left: 4px solid var(--success); display: flex; gap: 1rem; align-items: start; }
+        .insight-icon { font-size: 2rem; }
+        .insight-content h3 { color: var(--primary); margin-bottom: 0.5rem; font-size: 1.1rem; }
+        .insight-content p { color: var(--text-light); line-height: 1.6; }
+
+        @media (max-width: 768px) {
+            .header h1 { font-size: 2.5rem; }
+            .form-grid, .chart-row, .kpi-grid { grid-template-columns: 1fr; }
+            .tabs { flex-direction: column; }
+            .tab-btn { width: 100%; }
+            #main-app { padding: 1rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="login-screen">
+        <div class="login-box">
+            <h1>Study Tracker</h1>
+            <p>Sign in to sync your progress</p>
+            <input type="text" id="login-user" class="login-input" placeholder="Username" autocomplete="off">
+            <input type="password" id="login-pass" class="login-input" placeholder="Password">
+            <button class="login-btn" id="login-btn" onclick="doLogin()">Sign In</button>
+            <div id="login-err" class="error-msg">Incorrect username or password</div>
+        </div>
+    </div>
+
+    <div id="main-app">
+        <div class="container">
+            <button class="logout-btn" onclick="doLogout()">Logout</button>
+            <div class="header">
+                <h1>📚 Study Tracker</h1>
+                <p>Track your daily progress and achieve your goals</p>
+            </div>
+
+            <div class="tabs">
+                <button class="tab-btn active" onclick="switchTab('daily')">Daily Log</button>
+                <button class="tab-btn" onclick="switchTab('weekly')">Weekly Summary</button>
+                <button class="tab-btn" onclick="switchTab('monthly')">Monthly Overview</button>
+                <button class="tab-btn" onclick="switchTab('subjects')">Subject Analysis</button>
+                <button class="tab-btn" onclick="switchTab('analytics')">Advanced Analytics</button>
+            </div>
+
+            <div id="daily" class="tab-content active">
+                <div class="card">
+                    <h2>Add Study Session</h2>
+                    <form id="studyForm">
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label>Date</label>
+                                <input type="date" id="date" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Subject</label>
+                                <select id="subject" required>
+                                    <option value="">Select Subject</option>
+                                    <option value="History (India & Bihar)">History (India & Bihar)</option>
+                                    <option value="Geography & Environment">Geography & Environment</option>
+                                    <option value="Indian Polity">Indian Polity</option>
+                                    <option value="Economy (India & Bihar)">Economy (India & Bihar)</option>
+                                    <option value="General Science">General Science</option>
+                                    <option value="Bihar Special GK">Bihar Special GK</option>
+                                    <option value="Current Affairs">Current Affairs</option>
+                                    <option value="Mental Ability/Aptitude">Mental Ability/Aptitude</option>
+                                    <option value="Other">Other</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Hours Studied</label>
+                                <input type="number" id="hours" step="0.5" min="0" max="24" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Status</label>
+                                <select id="status">
+                                    <option value="Completed">Completed</option>
+                                    <option value="In Progress">In Progress</option>
+                                    <option value="Pending">Pending</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label>Topic Covered</label>
+                                <input type="text" id="topic" placeholder="e.g., Mughal Empire">
+                            </div>
+                            <div class="form-group">
+                                <label>Notes</label>
+                                <textarea id="notes" rows="1" placeholder="Additional notes..."></textarea>
+                            </div>
+                        </div>
+                        <button type="submit" id="saveBtn" class="btn btn-primary">Add Entry</button>
+                    </form>
+                </div>
+
+                <div class="card">
+                    <h2>Recent Entries</h2>
+                    <div id="recentEntries"></div>
+                </div>
+            </div>
+
+            <div id="weekly" class="tab-content">
+                <div class="stats-grid">
+                    <div class="stat-card"><h3 id="weeklyTotal">0</h3><p>Hours This Week</p></div>
+                    <div class="stat-card"><h3 id="weeklyAvg">0</h3><p>Daily Average</p></div>
+                    <div class="stat-card"><h3 id="weeklyCompletion">0%</h3><p>Weekly Goal</p></div>
+                </div>
+                <div class="card">
+                    <h2>Weekly Breakdown</h2>
+                    <div id="weeklyChart" class="weekly-chart"></div>
+                </div>
+            </div>
+
+            <div id="monthly" class="tab-content">
+                <div class="stats-grid">
+                    <div class="stat-card"><h3 id="monthlyTotal">0</h3><p>Hours This Month</p></div>
+                    <div class="stat-card"><h3 id="monthlyAvg">0</h3><p>Daily Average</p></div>
+                    <div class="stat-card"><h3 id="activeDays">0</h3><p>Active Days</p></div>
+                </div>
+                <div class="card">
+                    <h2>Monthly Progress</h2>
+                    <div id="monthlyChart"></div>
+                </div>
+            </div>
+
+            <div id="subjects" class="tab-content">
+                <div class="card"><h2>Subject-wise Hours</h2><div id="subjectChart"></div></div>
+                <div class="card"><h2>Subject Performance</h2><div id="subjectPerformance"></div></div>
+            </div>
+
+            <div id="analytics" class="tab-content">
+                <div class="card">
+                    <h2>📊 Filters & Timeline</h2>
+                    <div class="filter-grid">
+                        <div class="form-group">
+                            <label>Date Range</label>
+                            <select id="dateRange" onchange="applyFilters()">
+                                <option value="all">All Time</option>
+                                <option value="7">Last 7 Days</option>
+                                <option value="30" selected>Last 30 Days</option>
+                                <option value="90">Last 90 Days</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Subject Filter</label>
+                            <select id="subjectFilter" onchange="applyFilters()">
+                                <option value="all">All Subjects</option>
+                                <option value="History (India & Bihar)">History (India & Bihar)</option>
+                                <option value="Geography & Environment">Geography & Environment</option>
+                                <option value="Indian Polity">Indian Polity</option>
+                                <option value="Economy (India & Bihar)">Economy (India & Bihar)</option>
+                                <option value="General Science">General Science</option>
+                                <option value="Bihar Special GK">Bihar Special GK</option>
+                                <option value="Current Affairs">Current Affairs</option>
+                                <option value="Mental Ability/Aptitude">Mental Ability/Aptitude</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Status Filter</label>
+                            <select id="statusFilter" onchange="applyFilters()">
+                                <option value="all">All Status</option>
+                                <option value="Completed">Completed</option>
+                                <option value="In Progress">In Progress</option>
+                                <option value="Pending">Pending</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="kpi-grid">
+                    <div class="kpi-card"><div class="kpi-icon">🎯</div><div class="kpi-value" id="kpi-consistency">0%</div><div class="kpi-label">Study Consistency</div><div class="kpi-sublabel">Days with study sessions</div></div>
+                    <div class="kpi-card"><div class="kpi-icon">📈</div><div class="kpi-value" id="kpi-trend">0%</div><div class="kpi-label">Growth Trend</div><div class="kpi-sublabel">vs. previous period</div></div>
+                    <div class="kpi-card"><div class="kpi-icon">⚡</div><div class="kpi-value" id="kpi-streak">0</div><div class="kpi-label">Current Streak</div><div class="kpi-sublabel">Consecutive study days</div></div>
+                    <div class="kpi-card"><div class="kpi-icon">🏆</div><div class="kpi-value" id="kpi-focus">-</div><div class="kpi-label">Focus Subject</div><div class="kpi-sublabel">Most studied subject</div></div>
+                    <div class="kpi-card"><div class="kpi-icon">⏱️</div><div class="kpi-value" id="kpi-productivity">0.0h</div><div class="kpi-label">Avg Session Length</div><div class="kpi-sublabel">Per study session</div></div>
+                </div>
+
+                <div class="chart-row">
+                    <div class="card chart-card"><h2>📉 Daily Study Trend</h2><canvas id="trendChart"></canvas></div>
+                    <div class="card chart-card"><h2>🥧 Subject Distribution</h2><canvas id="pieChart"></canvas></div>
+                </div>
+
+                <div class="chart-row">
+                    <div class="card chart-card"><h2>📊 Weekly Comparison</h2><canvas id="weeklyBarChart"></canvas></div>
+                    <div class="card chart-card"><h2>🔥 Study Heatmap</h2><div id="heatmapChart"></div></div>
+                </div>
+
+                <div class="card"><h2>📅 Study Calendar & Patterns</h2><canvas id="calendarChart"></canvas></div>
+                <div class="card"><h2>💡 Smart Insights</h2><div id="insights"></div></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- GOOGLE SHEETS API SETUP ---
+        // Your newly generated Web App URL is correctly integrated here:
+        const API = 'https://script.google.com/macros/s/AKfycbyAo7IED8Z7NjEv_K-Dl-d-iWbgPGw6vfC3_pUiLISsPSniJ6yWcMH7eRtVrutDnIRh9w/exec'; 
+
+        // State Variables
+        let currentUser = '';
+        let globalEntries = [];
+        let filteredData = [];
+        let chartInstances = {};
+
+        // --- AUTHENTICATION ---
+        async function doLogin() {
+            const u = document.getElementById('login-user').value.trim();
+            const p = document.getElementById('login-pass').value;
+            const err = document.getElementById('login-err');
+            const btn = document.getElementById('login-btn');
+            err.style.display = 'none';
+
+            if(u === 'krchandanjnv' && p === 'Kumar@851216') {
+                btn.textContent = 'Syncing data...';
+                btn.disabled = true;
+                
+                currentUser = u;
+                // Fetch data from Google Sheets
+                try {
+                    const res = await fetch(API + '?username=' + encodeURIComponent(currentUser));
+                    const data = await res.json();
+                    if(data.status === 'ok') {
+                        globalEntries = data.entries;
+                    }
+                } catch(e) {
+                    console.error("Failed to fetch from Google Sheets", e);
+                    alert("Could not connect to Google Sheets. Check your URL.");
+                }
+
+                // Show App
+                document.getElementById('login-screen').style.display = 'none';
+                document.getElementById('main-app').style.display = 'block';
+                document.getElementById('date').valueAsDate = new Date();
+                
+                refreshAll();
+            } else {
+                err.style.display = 'block';
+            }
+        }
+
+        function doLogout() {
+            currentUser = '';
+            globalEntries = [];
+            document.getElementById('login-user').value = '';
+            document.getElementById('login-pass').value = '';
+            document.getElementById('main-app').style.display = 'none';
+            document.getElementById('login-screen').style.display = 'flex';
+            document.getElementById('login-btn').textContent = 'Sign In';
+            document.getElementById('login-btn').disabled = false;
+        }
+
+        // --- CORE APP LOGIC ---
+        function refreshAll() {
+            displayRecentEntries();
+            refreshWeekly();
+            refreshMonthly();
+            refreshSubjects();
+            applyFilters(); 
+        }
+
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(tabName).classList.add('active');
+            event.target.classList.add('active');
+        }
+
+        document.getElementById('studyForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('saveBtn');
+            btn.textContent = 'Saving...';
+            btn.disabled = true;
+
+            const entry = {
+                id: Date.now(),
+                date: document.getElementById('date').value,
+                subject: document.getElementById('subject').value,
+                hours: parseFloat(document.getElementById('hours').value),
+                status: document.getElementById('status').value,
+                topic: document.getElementById('topic').value,
+                notes: document.getElementById('notes').value
+            };
+
+            // Post to Google Sheets
+            try {
+                await fetch(API, {
+                    method: 'POST',
+                    body: JSON.stringify({action: 'save', entry: entry, username: currentUser})
+                });
+                globalEntries.push(entry);
+                document.getElementById('studyForm').reset();
+                document.getElementById('date').valueAsDate = new Date();
+                refreshAll();
+            } catch (err) {
+                alert("Error saving to Google Sheets");
+            }
+            
+            btn.textContent = 'Add Entry';
+            btn.disabled = false;
+        });
+
+        async function deleteEntry(id) {
+            if (!confirm('Are you sure you want to delete this entry?')) return;
+            try {
+                await fetch(API, {
+                    method: 'POST',
+                    body: JSON.stringify({action: 'delete', id: id, username: currentUser})
+                });
+                globalEntries = globalEntries.filter(e => e.id !== id);
+                refreshAll();
+            } catch (e) {
+                alert("Error deleting from Google Sheets");
+            }
+        }
+
+        // --- UI RENDERING FUNCTIONS ---
+        function displayRecentEntries() {
+            const container = document.getElementById('recentEntries');
+            if (globalEntries.length === 0) {
+                container.innerHTML = `<div class="empty-state"><p>No entries yet. Start tracking your study sessions!</p></div>`;
+                return;
+            }
+
+            const sorted = [...globalEntries].sort((a, b) => new Date(b.date) - new Date(a.date)).slice(0, 20);
+            container.innerHTML = `
+                <table class="log-table">
+                    <thead><tr><th>Date</th><th>Subject</th><th>Topic</th><th>Hours</th><th>Status</th><th>Action</th></tr></thead>
+                    <tbody>
+                        ${sorted.map(entry => `
+                            <tr>
+                                <td>${new Date(entry.date).toLocaleDateString()}</td>
+                                <td>${entry.subject}</td>
+                                <td>${entry.topic || '-'}</td>
+                                <td>${entry.hours}h</td>
+                                <td>${entry.status}</td>
+                                <td><button class="delete-btn" onclick="deleteEntry(${entry.id})">Delete</button></td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            `;
+        }
+
+        function getWeekNumber(date) {
+            const d = new Date(date);
+            d.setHours(0, 0, 0, 0);
+            d.setDate(d.getDate() + 4 - (d.getDay() || 7));
+            const yearStart = new Date(d.getFullYear(), 0, 1);
+            return Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
+        }
+
+        function refreshWeekly() {
+            const now = new Date();
+            const currentWeek = getWeekNumber(now);
+            const currentYear = now.getFullYear();
+            const weeklyData = {};
+
+            globalEntries.forEach(entry => {
+                const entryDate = new Date(entry.date);
+                const weekKey = `${entryDate.getFullYear()}-W${getWeekNumber(entryDate)}`;
+                if (!weeklyData[weekKey]) weeklyData[weekKey] = { total: 0, week: getWeekNumber(entryDate), year: entryDate.getFullYear() };
+                weeklyData[weekKey].total += entry.hours;
+            });
+
+            const currentWeekData = weeklyData[`${currentYear}-W${currentWeek}`] || { total: 0 };
+            const weeklyGoal = 35;
+
+            document.getElementById('weeklyTotal').textContent = currentWeekData.total.toFixed(1);
+            document.getElementById('weeklyAvg').textContent = (currentWeekData.total / 7).toFixed(1);
+            document.getElementById('weeklyCompletion').textContent = Math.round((currentWeekData.total / weeklyGoal) * 100) + '%';
+
+            const sortedWeeks = Object.entries(weeklyData).sort((a, b) => b[0].localeCompare(a[0])).slice(0, 10);
+            const container = document.getElementById('weeklyChart');
+            
+            if (sortedWeeks.length === 0) {
+                container.innerHTML = '<div class="empty-state"><p>No weekly data available yet.</p></div>';
+                return;
+            }
+
+            container.innerHTML = sortedWeeks.map(([key, data]) => `
+                <div class="week-item">
+                    <div class="week-header"><span class="week-title">Week ${data.week}, ${data.year}</span><span class="week-total">${data.total.toFixed(1)}h</span></div>
+                    <div class="week-completion">
+                        <div class="completion-bar"><div class="completion-fill" style="width: ${Math.min((data.total / weeklyGoal) * 100, 100)}%"></div></div>
+                        <span>${Math.round((data.total / weeklyGoal) * 100)}%</span>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function refreshMonthly() {
+            const now = new Date();
+            const monthEntries = globalEntries.filter(e => {
+                const d = new Date(e.date);
+                return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+            });
+
+            const totalHours = monthEntries.reduce((sum, e) => sum + e.hours, 0);
+            const uniqueDays = new Set(monthEntries.map(e => e.date)).size;
+            
+            document.getElementById('monthlyTotal').textContent = totalHours.toFixed(1);
+            document.getElementById('monthlyAvg').textContent = uniqueDays > 0 ? (totalHours / uniqueDays).toFixed(1) : 0;
+            document.getElementById('activeDays').textContent = uniqueDays;
+
+            const subjectTotals = {};
+            monthEntries.forEach(e => subjectTotals[e.subject] = (subjectTotals[e.subject] || 0) + e.hours);
+            const sortedSubjects = Object.entries(subjectTotals).sort((a, b) => b[1] - a[1]);
+            const container = document.getElementById('monthlyChart');
+
+            if (sortedSubjects.length === 0) {
+                container.innerHTML = '<div class="empty-state"><p>No data for this month yet.</p></div>';
+                return;
+            }
+
+            const maxHours = Math.max(...sortedSubjects.map(s => s[1]));
+            container.innerHTML = sortedSubjects.map(([subject, hours]) => `
+                <div class="subject-bar">
+                    <div class="subject-bar-header"><span>${subject}</span><span>${hours.toFixed(1)}h</span></div>
+                    <div class="subject-bar-bg"><div class="subject-bar-fill" style="width: ${(hours / maxHours) * 100}%">${Math.round((hours / totalHours) * 100)}%</div></div>
+                </div>
+            `).join('');
+        }
+
+        function refreshSubjects() {
+            const subjectTotals = {};
+            const subjectSessions = {};
+            
+            globalEntries.forEach(e => {
+                subjectTotals[e.subject] = (subjectTotals[e.subject] || 0) + e.hours;
+                subjectSessions[e.subject] = (subjectSessions[e.subject] || 0) + 1;
+            });
+
+            const totalHours = Object.values(subjectTotals).reduce((sum, h) => sum + h, 0);
+            const sortedSubjects = Object.entries(subjectTotals).sort((a, b) => b[1] - a[1]);
+            const container = document.getElementById('subjectChart');
+
+            if (sortedSubjects.length === 0) {
+                container.innerHTML = '<div class="empty-state"><p>No subject data available yet.</p></div>';
+                document.getElementById('subjectPerformance').innerHTML = '';
+                return;
+            }
+
+            const maxHours = Math.max(...sortedSubjects.map(s => s[1]));
+            container.innerHTML = sortedSubjects.map(([subject, hours]) => `
+                <div class="subject-bar">
+                    <div class="subject-bar-header"><span>${subject}</span><span>${hours.toFixed(1)}h (${Math.round((hours / totalHours) * 100)}%)</span></div>
+                    <div class="subject-bar-bg"><div class="subject-bar-fill" style="width: ${(hours / maxHours) * 100}%"></div></div>
+                </div>
+            `).join('');
+
+            document.getElementById('subjectPerformance').innerHTML = `
+                <table class="log-table">
+                    <thead><tr><th>Subject</th><th>Total Hours</th><th>Sessions</th><th>Avg per Session</th></tr></thead>
+                    <tbody>
+                        ${sortedSubjects.map(([subject, hours]) => `
+                            <tr>
+                                <td>${subject}</td><td>${hours.toFixed(1)}h</td>
+                                <td>${subjectSessions[subject]}</td><td>${(hours / subjectSessions[subject]).toFixed(1)}h</td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            `;
+        }
+
+        // --- ANALYTICS & CHARTS ---
+        function applyFilters() {
+            const dateRange = document.getElementById('dateRange').value;
+            const subjectFilter = document.getElementById('subjectFilter').value;
+            const statusFilter = document.getElementById('statusFilter').value;
+
+            filteredData = globalEntries;
+
+            if (dateRange !== 'all') {
+                const cutoffDate = new Date(new Date().getTime() - (parseInt(dateRange) * 24 * 60 * 60 * 1000));
+                filteredData = filteredData.filter(e => new Date(e.date) >= cutoffDate);
+            }
+            if (subjectFilter !== 'all') filteredData = filteredData.filter(e => e.subject === subjectFilter);
+            if (statusFilter !== 'all') filteredData = filteredData.filter(e => e.status === statusFilter);
+
+            if(document.getElementById('analytics').classList.contains('active')){
+                refreshAnalytics();
+            }
+        }
+
+        function refreshAnalytics() {
+            const data = filteredData;
+            if (data.length === 0) {
+                document.getElementById('insights').innerHTML = '<div class="empty-state"><p>No data available for analysis.</p></div>';
+                return;
+            }
+
+            calculateKPIs(data);
+            drawTrendChart(data);
+            drawPieChart(data);
+            drawWeeklyBarChart(data);
+            drawHeatmap(data);
+            drawCalendarChart(data);
+            generateInsights(data);
+        }
+
+        function calculateKPIs(data) {
+            const uniqueDays = new Set(data.map(e => e.date)).size;
+            document.getElementById('kpi-consistency').textContent = Math.round((uniqueDays / 30) * 100) + '%';
+
+            const sortedDates = [...new Set(globalEntries.map(e => e.date))].sort().reverse();
+            let streak = 0;
+            const today = new Date().toISOString().split('T')[0];
+            for (let i = 0; i < sortedDates.length; i++) {
+                const expected = new Date(new Date().setDate(new Date().getDate() - i)).toISOString().split('T')[0];
+                if (sortedDates[i] === expected || (i === 0 && sortedDates[i] < today)) streak++; else break;
+            }
+            document.getElementById('kpi-streak').textContent = streak + ' days';
+
+            const subjectHours = {};
+            data.forEach(e => subjectHours[e.subject] = (subjectHours[e.subject] || 0) + e.hours);
+            const focusSubject = Object.entries(subjectHours).sort((a, b) => b[1] - a[1])[0];
+            document.getElementById('kpi-focus').textContent = focusSubject ? focusSubject[0].substring(0, 20) : '-';
+            document.getElementById('kpi-productivity').textContent = (data.reduce((sum, e) => sum + e.hours, 0) / data.length).toFixed(1) + 'h';
+        }
+
+        function drawTrendChart(data) {
+            if (chartInstances.trend) chartInstances.trend.destroy();
+            const dailyHours = {};
+            data.forEach(e => dailyHours[e.date] = (dailyHours[e.date] || 0) + e.hours);
+            const sortedDates = Object.keys(dailyHours).sort();
+
+            chartInstances.trend = new Chart(document.getElementById('trendChart'), {
+                type: 'line',
+                data: {
+                    labels: sortedDates.map(d => new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })),
+                    datasets: [{ label: 'Hours Studied', data: sortedDates.map(d => dailyHours[d]), borderColor: '#e94560', backgroundColor: 'rgba(233, 69, 96, 0.1)', fill: true, tension: 0.4 }]
+                },
+                options: { responsive: true, maintainAspectRatio: true, plugins: { legend: { display: false } } }
+            });
+        }
+
+        function drawPieChart(data) {
+            if (chartInstances.pie) chartInstances.pie.destroy();
+            const subjectHours = {};
+            data.forEach(e => subjectHours[e.subject] = (subjectHours[e.subject] || 0) + e.hours);
+            
+            chartInstances.pie = new Chart(document.getElementById('pieChart'), {
+                type: 'doughnut',
+                data: {
+                    labels: Object.keys(subjectHours),
+                    datasets: [{ data: Object.values(subjectHours), backgroundColor: ['#e94560', '#0f3460', '#06d6a0', '#ffd23f', '#ee6c4d', '#3d5a80', '#98c1d9', '#e0fbfc', '#293241'] }]
+                },
+                options: { responsive: true, maintainAspectRatio: true, plugins: { legend: { position: 'bottom' } } }
+            });
+        }
+
+        function drawWeeklyBarChart(data) {
+            if (chartInstances.weeklyBar) chartInstances.weeklyBar.destroy();
+            const weeklyData = {};
+            data.forEach(e => {
+                const key = `W${getWeekNumber(e.date)}-${new Date(e.date).getFullYear()}`;
+                weeklyData[key] = (weeklyData[key] || 0) + e.hours;
+            });
+            const sortedWeeks = Object.keys(weeklyData).sort().slice(-8);
+
+            chartInstances.weeklyBar = new Chart(document.getElementById('weeklyBarChart'), {
+                type: 'bar',
+                data: {
+                    labels: sortedWeeks,
+                    datasets: [{ label: 'Weekly Hours', data: sortedWeeks.map(w => weeklyData[w]), backgroundColor: 'rgba(15, 52, 96, 0.8)', borderRadius: 8 }]
+                },
+                options: { responsive: true, maintainAspectRatio: true, plugins: { legend: { display: false } } }
+            });
+        }
+
+        function drawHeatmap(data) {
+            const container = document.getElementById('heatmapChart');
+            if (!container) return;
+            const dailyHours = {};
+            data.forEach(e => dailyHours[e.date] = (dailyHours[e.date] || 0) + e.hours);
+            const maxHours = Math.max(...Object.values(dailyHours), 1);
+
+            let html = '';
+            for (let i = 29; i >= 0; i--) {
+                const date = new Date(new Date().setDate(new Date().getDate() - i)).toISOString().split('T')[0];
+                const hours = dailyHours[date] || 0;
+                const int = hours / maxHours;
+                const color = hours === 0 ? '#e1e8ed' : int < 0.25 ? '#c1d9e8' : int < 0.5 ? '#7fb3d5' : int < 0.75 ? '#3d8dc7' : '#0f3460';
+                html += `<div class="heatmap-day" style="background: ${color}" title="${date}: ${hours.toFixed(1)}h">${new Date(date).getDate()}</div>`;
+            }
+            container.innerHTML = html + '<div class="heatmap-label">Last 30 Days Heat Map</div>';
+        }
+
+        function drawCalendarChart(data) {
+            if (chartInstances.calendar) chartInstances.calendar.destroy();
+            const dayHours = { Sun: 0, Mon: 0, Tue: 0, Wed: 0, Thu: 0, Fri: 0, Sat: 0 };
+            const dayCount = { Sun: 0, Mon: 0, Tue: 0, Wed: 0, Thu: 0, Fri: 0, Sat: 0 };
+            
+            data.forEach(e => {
+                const day = new Date(e.date).toLocaleDateString('en-US', { weekday: 'short' });
+                dayHours[day] += e.hours;
+                dayCount[day]++;
+            });
+
+            chartInstances.calendar = new Chart(document.getElementById('calendarChart'), {
+                type: 'radar',
+                data: {
+                    labels: Object.keys(dayHours),
+                    datasets: [{ data: Object.keys(dayHours).map(d => dayCount[d] > 0 ? dayHours[d]/dayCount[d] : 0), backgroundColor: 'rgba(233, 69, 96, 0.2)', borderColor: '#e94560', pointBackgroundColor: '#e94560' }]
+                },
+                options: { responsive: true, maintainAspectRatio: true, plugins: { legend: { display: false } } }
+            });
+        }
+
+        function generateInsights(data) {
+            const container = document.getElementById('insights');
+            const dayHours = {};
+            data.forEach(e => dayHours[e.date] = (dayHours[e.date] || 0) + e.hours);
+            const bestDay = Object.entries(dayHours).sort((a, b) => b[1] - a[1])[0];
+            
+            container.innerHTML = bestDay ? `
+                <div class="insight-item"><div class="insight-icon">🌟</div><div class="insight-content"><h3>Most Productive Day</h3><p>${new Date(bestDay[0]).toLocaleDateString()} with ${bestDay[1].toFixed(1)} hours!</p></div></div>
+            ` : '<p>No insights yet.</p>';
+        }
+    </script>
+</body>
+</html>
